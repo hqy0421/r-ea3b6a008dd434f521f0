@@ -86,6 +86,13 @@ export const roleLabels = Object.freeze({
   urgent: '临时调整'
 });
 
+export const roundLabels = Object.freeze({
+  ref: '参照轮',
+  variant: '候选轮',
+  single: '单轮',
+  warm: '热复跑'
+});
+
 export function editionCopy(edition, revision = 'initial') {
   const source = editions[edition];
   if (revision === 'revise') {

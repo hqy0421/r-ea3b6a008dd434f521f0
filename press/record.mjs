@@ -1,5 +1,5 @@
 import { clonePlain, proofId } from './validation.mjs';
-import { editionCopy, editions, papers } from '../profiles/catalog.mjs';
+import { editionCopy, editions, papers, roundLabels } from '../profiles/catalog.mjs';
 import { placementPlan, profile, recipeLabel } from '../profiles/plans.mjs';
 
 function labeledTime(milliseconds) {
@@ -70,8 +70,7 @@ function archiveCopy(run, sample) {
 }
 
 function replayRecipe(recipe) {
-  const { intent, ...selection } = recipe;
-  return profile(selection);
+  return profile(recipe);
 }
 
 export function createProof({ run, trace, savedAt = new Date().toISOString() }) {
@@ -89,9 +88,10 @@ export function createProof({ run, trace, savedAt = new Date().toISOString() }) 
   const recipe = run.recipe;
   const delivery = run.lanes.snapshot();
   return clonePlain({
-    id: proofId(recipe.edition),
+    id: proofId(recipe.edition, run.mode, run.token),
     savedAt,
     token: run.token,
+    group: run.group,
     edition: recipe.edition,
     recipe,
     selection: {
@@ -110,14 +110,17 @@ export function createProof({ run, trace, savedAt = new Date().toISOString() }) 
 }
 
 export function compactProof(proof) {
+  const mode = proof.selection.mode;
   return {
     id: proof.id,
     token: proof.token,
+    group: proof.group ?? null,
     savedAt: proof.savedAt,
     name: proof.composition.masthead,
     title: proof.composition.title,
     paper: proof.selection.paperLabel,
-    mode: proof.selection.mode,
+    mode,
+    roundLabel: roundLabels[mode] ?? mode,
     plan: proof.selection.plan
   };
 }

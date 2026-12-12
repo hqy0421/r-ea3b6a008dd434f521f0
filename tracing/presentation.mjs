@@ -1,4 +1,4 @@
-import { roleLabel } from '../profiles/catalog.mjs';
+import { intents, roleLabel } from '../profiles/catalog.mjs';
 
 export function ms(value) {
   return Number.isFinite(value) ? `${Math.round(value)} ms` : '—';
@@ -139,6 +139,7 @@ export function sideBySide(reference, candidate) {
   }
   const view = run => [
     `${run.sample.geometry.width} × ${run.sample.geometry.height}`,
+    intents[run.run.recipe.intent]?.label ?? run.run.recipe.intent,
     ms(run.sample.readableAt),
     ms(run.sample.resourceTime.findLast(row => row.role === 'hero')?.completion),
     run.sample.styleReady ? '已用' : '等待',
@@ -147,7 +148,7 @@ export function sideBySide(reference, candidate) {
   return {
     label: '两轮校样对照',
     columns: ['观察项', reference.label, candidate.label],
-    rows: ['实测纸幅', '首读', '主图结束', '正式样式', '导语状态']
+    rows: ['实测纸幅', '优先计划', '首读', '主图结束', '正式样式', '导语状态']
       .map((label, index) => [label, view(reference)[index], view(candidate)[index]])
   };
 }

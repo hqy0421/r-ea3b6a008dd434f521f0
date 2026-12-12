@@ -2,8 +2,12 @@ export function clonePlain(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
-export function proofId(edition) {
-  return `sheet-${edition}`;
+export function proofId(edition, round = 'single', key = '') {
+  const safe = String(key)
+    .toLowerCase()
+    .replace(/[^a-z0-9-]/g, '')
+    .slice(0, 64) || 'run';
+  return `sheet-${edition}-${round}-${safe}`;
 }
 
 export function problem(message, status = 400) {

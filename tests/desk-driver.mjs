@@ -56,3 +56,32 @@ export async function signCurrent(channel) {
     '出现签样记录链接'
   );
 }
+
+export async function startCompare(channel) {
+  await channel.click('#compare');
+  return until(() => channel.evaluate(`(() => {
+    const frames = Array.from(document.querySelectorAll('#frames iframe'));
+    if (frames.length !== 2) return null;
+    return frames.map(frame => ({
+      token: frame.dataset.token,
+      role: frame.dataset.role,
+      width: Number(frame.getAttribute('width')),
+      height: Number(frame.getAttribute('height'))
+    }));
+  })()`), '两轮对照排版就位');
+}
+
+export async function signPair(channel) {
+  await until(() => channel.evaluate(`(() => {
+    const button = document.querySelector('#sign');
+    return !button.disabled && button.textContent.includes('存签同组两轮');
+  })()`), '两轮均可签样');
+  await channel.click('#sign');
+  return until(() => channel.evaluate(`(() => {
+    const note = document.querySelector('#sign-note');
+    if (!note.textContent.startsWith('已存签同组两轮')) return null;
+    const links = Array.from(document.querySelectorAll('#archive .record-link')).map(link => link.getAttribute('href'));
+    return links.length >= 2 ? links : null;
+  })()`), '同组两份签样记录');
+}
+

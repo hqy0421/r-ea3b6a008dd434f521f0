@@ -55,6 +55,13 @@ export class Archive {
     return clonePlain(entry);
   }
 
+  group(group) {
+    return [...this.proofs.values()]
+      .filter(proof => proof.group === group)
+      .sort((a, b) => a.selection.mode.localeCompare(b.selection.mode))
+      .map(compactProof);
+  }
+
   list() {
     return [...this.proofs.values()]
       .sort((a, b) => b.savedAt.localeCompare(a.savedAt))

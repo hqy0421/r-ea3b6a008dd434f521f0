@@ -1,6 +1,8 @@
 import { readJsonData } from '../layout/markup.mjs';
 import { profile } from '../profiles/plans.mjs';
-import { deskRequest, fillForm, formRecipe, referenceRecipe, RunView } from './session.mjs';
+import {
+  canSign, deskRequest, fillForm, formRecipe, referenceRecipe, RunView
+} from './session.mjs';
 import { DeskView } from './views.mjs';
 
 const config = readJsonData('desk-config');
@@ -62,6 +64,10 @@ async function refreshArchive() {
   }
 }
 
+function comparisonGroup() {
+  return `pair-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
 async function begin(kind) {
   if (launching || !form.reportValidity()) {
     return;
@@ -71,12 +77,14 @@ async function begin(kind) {
   try {
     const selected = formRecipe(form);
     const bundle = kind === 'warm' && active ? { ...active.run.recipe } : selected;
+    const group = kind === 'compare' ? comparisonGroup() : undefined;
     const current = deskRequest('/api/runs', {
       ...bundle,
-      mode: kind === 'compare' ? 'variant' : kind
+      mode: kind === 'compare' ? 'variant' : kind,
+      ...(group ? { group } : {})
     });
     const comparison = kind === 'compare'
-      ? deskRequest('/api/runs', referenceRecipe(selected))
+      ? deskRequest('/api/runs', referenceRecipe(selected, group))
       : undefined;
     const [candidate, baseline] = await Promise.all([current, comparison]);
     active?.dispose();
@@ -94,19 +102,33 @@ async function begin(kind) {
 }
 
 async function sign() {
-  const run = active;
-  if (!run?.sample || view.isSaving) {
+  if (view.isSaving) {
     return;
   }
-  run.capture();
+  const rounds = [reference, active].filter(Boolean);
+  const saves = rounds.filter(run => canSign(run));
+  if (!saves.length) {
+    return;
+  }
+  const expected = rounds.length;
   view.isSaving = true;
   update();
   try {
-    const proof = await deskRequest('/api/proofs', {
-      token: run.run.token,
-      trace: run.sample
-    });
-    view.message(`已存签：${proof.title}`);
+    const proofs = [];
+    for (const run of saves) {
+      run.capture();
+      proofs.push(await deskRequest('/api/proofs', {
+        token: run.run.token,
+        trace: run.sample
+      }));
+    }
+    const names = proofs.map(proof => `${proof.roundLabel} ${proof.id}`).join(' · ');
+    view.message(proofs.length > 1
+      ? `已存签同组两轮：${names}`
+      : expected > 1
+        ? `同组另一轮未达条件，已存签：${names}`
+        : `已存签：${names}`);
+    view.linkProof(proofs.at(-1).id);
     await refreshArchive();
   } catch (error) {
     view.message(error.message);

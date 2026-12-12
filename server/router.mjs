@@ -78,6 +78,12 @@ async function handleProofs(request, response, id, { archive, runs }) {
   throw problem('未知签样操作', 404);
 }
 
+export function proofView(archive, id) {
+  const proof = archive.open(id);
+  const siblings = proof.group ? archive.group(proof.group) : [];
+  return { proof, siblings };
+}
+
 export async function route(request, response, services) {
   const { runs, archive, dist } = services;
   const url = new URL(request.url, 'http://127.0.0.1');
@@ -100,7 +106,7 @@ export async function route(request, response, services) {
       html(response, renderPreview(runs.get(id)));
       return;
     case 'proofs':
-      html(response, renderPrint(archive.open(id)));
+      html(response, renderPrint(proofView(archive, id)));
       return;
     case 'paper-material':
       showMaterial(response, id, action);

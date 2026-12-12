@@ -125,12 +125,47 @@ body {
   padding: 4px 0;
   border-bottom: 1px solid #e4e8df;
 }
+.proof-group {
+  border-top: 1px solid #aeb8ab;
+  font-size: 13px;
+  margin-top: 18px;
+  padding-top: 12px;
+}
+.proof-group h2 {
+  font-size: 15px;
+  margin: 0 0 4px;
+}
+.proof-group p {
+  margin: 0 0 8px;
+}
+.proof-group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.proof-group li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 5px 0;
+  border-bottom: 1px solid #e4e8df;
+}
+.proof-group a {
+  color: #234a3e;
+}
+.proof-group .credential {
+  color: #5a6b5f;
+}
 @media print {
   :root {
     background: white;
     font-size: 11pt;
   }
   .proof-actions, .evidence-summary {
+    display: none;
+  }
+  .proof-group {
     display: none;
   }
   .proof-sheet {

@@ -157,13 +157,18 @@ export class RunView {
   }
 }
 
-export function referenceRecipe(candidate) {
+export function referenceRecipe(candidate, group) {
   return {
     ...candidate,
-    paper: 'wide',
     intent: 'balanced',
-    mode: 'ref'
+    mode: 'ref',
+    ...(group ? { group } : {})
   };
+}
+
+export function canSign(run) {
+  const sample = run?.sample;
+  return Boolean(sample && sample.readableAt !== null && sample.readableAt <= run.run.recipe.windowMs);
 }
 
 export function formRecipe(form) {

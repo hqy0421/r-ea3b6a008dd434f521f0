@@ -1,6 +1,11 @@
 import { browserTable, layoutTable, ledgerTable, metrics, sideBySide } from '../tracing/presentation.mjs';
 import { ms } from '../tracing/presentation.mjs';
 
+function isSignable(run) {
+  const sample = run?.sample;
+  return Boolean(sample && sample.readableAt !== null && sample.readableAt <= run.run.recipe.windowMs);
+}
+
 function node(tag, text, className) {
   const element = document.createElement(tag);
   if (text !== undefined) {
@@ -90,7 +95,13 @@ export class DeskView {
   }
 
   message(text) {
-    this.signNote.textContent = text;
+    this.signNote.replaceChildren(document.createTextNode(text));
+  }
+
+  linkProof(id) {
+    const link = node('a', '打开本轮签样', 'record-link');
+    link.href = `/proofs/${encodeURIComponent(id)}`;
+    this.signNote.append(document.createTextNode(' · '), link);
   }
 
   render() {
@@ -116,8 +127,11 @@ export class DeskView {
     for (const button of document.querySelectorAll('[data-requires-run]')) {
       button.disabled = !current;
     }
-    this.sign.disabled = this.isSaving || !sample || sample.readableAt === null
-      || sample.readableAt > current.run.recipe.windowMs;
+    const sibling = this.background;
+    const bothReady = isSignable(current) && isSignable(sibling);
+    const anyReady = isSignable(current) || isSignable(sibling);
+    this.sign.disabled = this.isSaving || !anyReady;
+    this.sign.textContent = bothReady ? '存签同组两轮' : '存签当前轮';
   }
 
   showArchive(entries) {
@@ -128,9 +142,10 @@ export class DeskView {
     const list = node('ul', undefined, 'record-list');
     for (const entry of entries) {
       const li = node('li');
-      const link = pill(`${entry.name} · ${entry.title}`, `/proofs/${entry.id}`);
+      const label = entry.roundLabel ? `${entry.roundLabel} · ` : '';
+      const link = pill(`${label}${entry.name} · ${entry.title}`, `/proofs/${entry.id}`);
       const meta = node('span', `${entry.paper} · ${entry.savedAt.slice(0, 16).replace('T', ' ')} UTC`);
-      const summary = node('small', entry.plan);
+      const summary = node('small', entry.group ? `${entry.plan} · 对照 ${entry.group}` : entry.plan);
       li.append(link, meta, summary);
       list.append(li);
     }

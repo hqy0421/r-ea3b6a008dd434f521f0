@@ -5,9 +5,20 @@ import { Lanes } from '../delivery/lanes.mjs';
 import { problem, verifyToken } from '../press/validation.mjs';
 
 const cap = 120;
+const groupPattern = /^[a-z0-9-]{6,64}$/;
 
 function identifier() {
   return randomBytes(9).toString('hex');
+}
+
+function groupId(input) {
+  if (input === undefined || input === null || input === '') {
+    return null;
+  }
+  if (typeof input !== 'string' || !groupPattern.test(input)) {
+    throw problem('无效的对照编号');
+  }
+  return input;
 }
 
 export class Runs {
@@ -26,12 +37,14 @@ export class Runs {
       ? verifyToken(input.parentToken)
       : identifier();
     const token = identifier();
+    const group = groupId(input.group);
     const mode = ['single', 'ref', 'variant', 'warm'].includes(input.mode)
       ? input.mode
       : 'single';
     const run = {
       token,
       parentToken,
+      group,
       recipe,
       mode,
       createdAt: new Date().toISOString(),
@@ -64,6 +77,10 @@ export class Runs {
     return run;
   }
 
+  groupOf(token) {
+    return this.get(token).group;
+  }
+
   move(token, intent) {
     if (!Object.hasOwn(intents, intent)) {
       throw problem('未知优先意图');
@@ -78,6 +95,7 @@ export function publicRun(run) {
   return {
     token: run.token,
     parentToken: run.parentToken,
+    group: run.group,
     mode: run.mode,
     createdAt: run.createdAt,
     recipe: run.recipe,
